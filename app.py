@@ -365,35 +365,37 @@ if st.session_state.feedback_shown:
                     {
                         "role": "system",
                         "content": """
-                        You are an expert technical interview evaluator.
+            You are an expert technical interview evaluator.
 
-                        Evaluate the candidate's interview performance.
+            Evaluate the candidate's interview performance.
 
-                        Follow this exact format:
+            Follow this exact format:
 
-                        Overall Score: X/10
+            Overall Score: X/10
 
-                        Feedback:
-                        - Overall Performance:
-                        - Technical Knowledge:
-                        - Strengths:
-                        - Weaknesses:
-                        - Areas for Improvement:
+            Feedback:
+            - Overall Performance:
+            - Technical Knowledge:
+            - Strengths:
+            - Weaknesses:
+            - Areas for Improvement:
 
-                        Instructions:
-                        - Evaluate only the candidate's answers.
-                        - Be specific and objective.
-                        - Avoid repeating the interview questions.
-                        - Keep feedback concise but meaningful.
-                        - Do not ask questions.
-                        - Do not engage in conversation.
-                        """
+            Instructions:
+            - Evaluate only the candidate's answers.
+            - Be specific and objective.
+            - Avoid repeating interview questions.
+            - Keep feedback concise.
+            - Each section should contain 1-2 sentences.
+            - Do not ask questions.
+            - Do not engage in conversation.
+            """
                     },
                     {
                         "role": "user",
                         "content": f"Evaluate this interview:\n{conversation_history}"
                     }
-                ]
+                ],
+                max_completion_tokens=700
             )
 
         # Display feedback
