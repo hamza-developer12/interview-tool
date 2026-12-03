@@ -69,7 +69,7 @@ if not st.session_state.setup_complete:
         st.session_state["position"] = st.selectbox(
             "Choose a position",
             ("Data Scientist", "Gen AI", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst"),
-            index=("Data Scientist", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst").index(st.session_state["position"])
+            index=("Data Scientist", "Gen AI", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst").index(st.session_state["position"])
         )
 
     st.session_state["company"] = st.selectbox(
