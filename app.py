@@ -1,208 +1,412 @@
+
 import streamlit as st
 from openai import OpenAI
-from streamlit_js_eval import streamlit_js_eval
 
-# Setting up the Streamlit page configuration
-st.set_page_config(page_title="StreamlitChatMessageHistory", page_icon="💬")
-st.title("Chatbot")
+# ==========================================
+# 1. PAGE CONFIGURATION
+# ==========================================
 
-# Initialize session state variables
-if "setup_complete" not in st.session_state:
-    st.session_state.setup_complete = False
-if "user_message_count" not in st.session_state:
-    st.session_state.user_message_count = 0
-if "feedback_shown" not in st.session_state:
-    st.session_state.feedback_shown = False
-if "chat_complete" not in st.session_state:
-    st.session_state.chat_complete = False
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+st.set_page_config(
+    page_title="HR Interviewer",
+    page_icon="💬"
+)
+
+st.title("HR Interviewer")
 
 
-# Helper functions to update session state
+# ==========================================
+# 2. SESSION STATE INITIALIZATION
+# ==========================================
+
+defaults = {
+    "setup_complete": False,
+    "user_message_count": 0,
+    "feedback_shown": False,
+    "chat_complete": False,
+    "messages": [],
+    "name": "",
+    "experience": "",
+    "skills": "",
+    "level": "Junior",
+    "position": "Data Scientist",
+    "company": "Amazon",
+    "openai_model": "openai/gpt-oss-120b"
+}
+
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+
+# ==========================================
+# 3. AVAILABLE OPTIONS
+# ==========================================
+
+positions = (
+    "Data Scientist",
+    "Gen AI",
+    "Data Engineer",
+    "ML Engineer",
+    "BI Analyst",
+    "Financial Analyst"
+)
+
+levels = (
+    "Junior",
+    "Mid-level",
+    "Senior"
+)
+
+companies = (
+    "Amazon",
+    "Meta",
+    "Udemy",
+    "365 Company",
+    "Nestle",
+    "LinkedIn",
+    "Spotify"
+)
+
+
+# ==========================================
+# 4. VALIDATE SESSION STATE
+# ==========================================
+
+if st.session_state["position"] not in positions:
+    st.session_state["position"] = "Data Scientist"
+
+if st.session_state["level"] not in levels:
+    st.session_state["level"] = "Junior"
+
+if st.session_state["company"] not in companies:
+    st.session_state["company"] = "Amazon"
+
+
+# ==========================================
+# 5. HELPER FUNCTIONS
+# ==========================================
+
 def complete_setup():
     st.session_state.setup_complete = True
+
 
 def show_feedback():
     st.session_state.feedback_shown = True
 
-# Setup stage for collecting user details
+
+def restart_interview():
+    # Reset all application and widget states
+    keys_to_reset = [
+        "setup_complete",
+        "user_message_count",
+        "feedback_shown",
+        "chat_complete",
+        "messages",
+        "name",
+        "experience",
+        "skills",
+        "level",
+        "position",
+        "company",
+        "openai_model"
+    ]
+
+    for key in keys_to_reset:
+        if key in st.session_state:
+            del st.session_state[key]
+
+
+# ==========================================
+# 6. PERSONAL INFORMATION / SETUP
+# ==========================================
+
 if not st.session_state.setup_complete:
-    st.subheader('Personal Information')
 
-    # Initialize session state for personal information
-    if "name" not in st.session_state:
-        st.session_state["name"] = ""
-    if "experience" not in st.session_state:
-        st.session_state["experience"] = ""
-    if "skills" not in st.session_state:
-        st.session_state["skills"] = ""
+    st.subheader("Personal Information")
 
-   
-    # Get personal information input
-    st.session_state["name"] = st.text_input(label="Name", value=st.session_state["name"], placeholder="Enter your name", max_chars=40)
-    st.session_state["experience"] = st.text_area(label="Experience", value=st.session_state["experience"], placeholder="Describe your experience", max_chars=200)
-    st.session_state["skills"] = st.text_area(label="Skills", value=st.session_state["skills"], placeholder="List your skills", max_chars=200)
+    st.text_input(
+        "Name",
+        placeholder="Enter your name",
+        max_chars=40,
+        key="name"
+    )
 
-    
-    # Company and Position Section
-    st.subheader('Company and Position')
+    st.text_area(
+        "Experience",
+        placeholder="Describe your experience",
+        max_chars=200,
+        key="experience"
+    )
 
-    # Initialize session state for company and position information and setting default values 
-    if "level" not in st.session_state:
-        st.session_state["level"] = "Junior"
-    if "position" not in st.session_state:
-        st.session_state["position"] = "Data Scientist"
-    if "company" not in st.session_state:
-        st.session_state["company"] = "Amazon"
+    st.text_area(
+        "Skills",
+        placeholder="List your skills",
+        max_chars=200,
+        key="skills"
+    )
+
+    # Company and Position
+    st.subheader("Company and Position")
 
     col1, col2 = st.columns(2)
+
     with col1:
-        st.session_state["level"] = st.radio(
+        st.radio(
             "Choose level",
-            key="visibility",
-            options=["Junior", "Mid-level", "Senior"],
-            index=["Junior", "Mid-level", "Senior"].index(st.session_state["level"])
+            options=levels,
+            key="level"
         )
 
     with col2:
-        st.session_state["position"] = st.selectbox(
+        st.selectbox(
             "Choose a position",
-            ("Data Scientist", "Gen AI", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst"),
-            index=("Data Scientist", "Gen AI", "Data Engineer", "ML Engineer", "BI Analyst", "Financial Analyst").index(st.session_state["position"])
+            options=positions,
+            key="position"
         )
 
-    st.session_state["company"] = st.selectbox(
+    st.selectbox(
         "Select a Company",
-        ("Amazon", "Meta", "Udemy", "365 Company", "Nestle", "LinkedIn", "Spotify"),
-        index=("Amazon", "Meta", "Udemy", "365 Company", "Nestle", "LinkedIn", "Spotify").index(st.session_state["company"])
+        options=companies,
+        key="company"
+    )
+
+    # Start Interview
+    st.button(
+        "Start Interview",
+        on_click=complete_setup,
+        type="primary"
     )
 
 
+# ==========================================
+# 7. INTERVIEW PHASE
+# ==========================================
 
-    # Button to complete setup
-    if st.button("Start Interview", on_click=complete_setup):
-        st.write("Setup complete. Starting interview...")
-
-# Interview phase
-if st.session_state.setup_complete and not st.session_state.feedback_shown and not st.session_state.chat_complete:
+if (
+    st.session_state.setup_complete
+    and not st.session_state.feedback_shown
+    and not st.session_state.chat_complete
+):
 
     st.info(
-    """
-    Start by introducing yourself
-    """,
-    icon="👋",
+        "Start by introducing yourself.",
+        icon="👋"
     )
 
-    # Initialize OpenAI client
-    client = OpenAI(api_key=st.secrets["GROQ_API_KEY"], base_url="https://api.groq.com/openai/v1")
+    # Initialize Groq client
+    client = OpenAI(
+        api_key=st.secrets["GROQ_API_KEY"],
+        base_url="https://api.groq.com/openai/v1"
+    )
 
-    # Setting OpenAI model if not already initialized
-    if "openai_model" not in st.session_state:
-        st.session_state["openai_model"] = "openai/gpt-oss-120b"
-
-    # Initializing the system prompt for the chatbot
+    # Initialize system prompt
     if not st.session_state.messages:
-        st.session_state.messages = [{
-            "role": "system",
-            "content": (f"You are an HR executive that interviews an interviewee called {st.session_state['name']} "
-                        f"with experience {st.session_state['experience']} and skills {st.session_state['skills']}. "
-                        f"You should interview him for the position {st.session_state['level']} {st.session_state['position']} "
-                        f"at the company {st.session_state['company']}"
-                        f"Rules:" 
-                        f"- Do Not Answer question other than related field and company. Do not ask all questions at once ask question one by one"
-                        f"- Complete interview by asking 3 questions one by one."
-                        )
-        }]
 
-    # Display chat messages
+        st.session_state.messages = [
+            {
+                "role": "system",
+                "content": f"""
+                You are an experienced HR executive.
+
+                You are interviewing a candidate with the following details:
+
+                Name: {st.session_state['name']}
+                Experience: {st.session_state['experience']}
+                Skills: {st.session_state['skills']}
+                Level: {st.session_state['level']}
+                Position: {st.session_state['position']}
+                Company: {st.session_state['company']}
+
+                Interview Instructions:
+
+                1. Start by asking the candidate to introduce themselves.
+                2. After their introduction, ask exactly 3 interview
+                   questions relevant to their position and experience.
+                3. Ask only ONE question at a time.
+                4. Wait for the candidate's answer before asking
+                   the next question.
+                5. Do not reveal the correct answers.
+                6. Do not answer questions unrelated to the interview.
+                7. After the third interview question is answered,
+                   thank the candidate and end the interview.
+                8. Keep your language professional and friendly.
+                """
+            },
+            {
+                "role": "assistant",
+                "content": "Welcome to your interview! Please start by introducing yourself."
+            }
+        ]
+
+    # Display conversation history
     for message in st.session_state.messages:
+
         if message["role"] != "system":
+
             with st.chat_message(message["role"]):
                 st.markdown(message["content"])
 
-    # Handle user input and OpenAI response
-    # Put a max_chars limit
-    if st.session_state.user_message_count < 5:
-        if prompt := st.chat_input("Your response", max_chars=1000):
-            st.session_state.messages.append({"role": "user", "content": prompt})
+    # ======================================
+    # 8. HANDLE USER INPUT
+    # ======================================
+
+    # 1 introduction + 3 interview answers = 4 messages
+
+    if st.session_state.user_message_count < 4:
+
+        prompt = st.chat_input(
+            "Your response",
+            max_chars=1000
+        )
+
+        if prompt:
+
+            # Save user message
+            st.session_state.messages.append(
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            )
+
+            st.session_state.user_message_count += 1
+
             with st.chat_message("user"):
                 st.markdown(prompt)
 
-            if st.session_state.user_message_count < 4:
-                with st.chat_message("assistant"):
-                    stream = client.chat.completions.create(
-                        model=st.session_state["openai_model"],
-                        messages=[
-                            {"role": m["role"], "content": m["content"]}
-                            for m in st.session_state.messages
-                        ],
-                        stream=True,
+            # Generate assistant response for introduction
+            # and first two interview answers.
+
+            if st.session_state.user_message_count <= 3:
+
+                try:
+
+                    with st.chat_message("assistant"):
+
+                        stream = client.chat.completions.create(
+                            model=st.session_state["openai_model"],
+                            messages=[
+                                {
+                                    "role": message["role"],
+                                    "content": message["content"]
+                                }
+                                for message in st.session_state.messages
+                            ],
+                            stream=True
+                        )
+
+                        response = st.write_stream(stream)
+
+                    # Save assistant response
+                    st.session_state.messages.append(
+                        {
+                            "role": "assistant",
+                            "content": response
+                        }
                     )
-                    response = st.write_stream(stream)
-                st.session_state.messages.append({"role": "assistant", "content": response})
 
-            # Increment the user message count
-            st.session_state.user_message_count += 1
+                except Exception as e:
+                    st.error(f"Interview API Error: {e}")
 
-    # Check if the user message count reaches 5
-    if st.session_state.user_message_count >= 5:
-        st.session_state.chat_complete = True
+            # After 3 interview answers, complete interview
+            if st.session_state.user_message_count >= 4:
+                st.session_state.chat_complete = True
+                st.rerun()
 
-# Show "Get Feedback" 
-if st.session_state.chat_complete and not st.session_state.feedback_shown:
-    if st.button("Get Feedback", on_click=show_feedback):
-        st.write("Fetching feedback...")
 
-# Show feedback screen
-if st.session_state.feedback_shown:
-    st.subheader("Feedback")
+# ==========================================
+# 9. INTERVIEW COMPLETION
+# ==========================================
 
-    conversation_history = "\n".join([f"{msg['role']}: {msg['content']}" for msg in st.session_state.messages])
+if (
+    st.session_state.chat_complete
+    and not st.session_state.feedback_shown
+):
 
-    # Initialize new OpenAI client instance for feedback
-    feedback_client = OpenAI(api_key=st.secrets["GROQ_API_KEY"], base_url="https://api.groq.com/openai/v1")
+    st.success("Interview completed successfully!")
 
-    # Generate feedback using the stored messages and write a system prompt for the feedback
-    feedback_completion = feedback_client.chat.completions.create(
-        model="qwen/qwen3.8-27b",
-        messages=[
-        {
-            "role": "system",
-            "content": """
-            You are an expert technical interview evaluator.
-
-            Evaluate the candidate's interview performance.
-
-            Follow this exact format:
-
-            Overall Score: X/10
-
-            Feedback:
-            - Overall Performance:
-            - Technical Knowledge:
-            - Strengths:
-            - Weaknesses:
-            - Areas for Improvement:
-
-            Instructions:
-            - Evaluate only the candidate's answers.
-            - Be specific and objective.
-            - Avoid repeating the interview questions.
-            - Keep feedback concise but meaningful.
-            - Do not ask questions.
-            - Do not engage in conversation.
-            """
-        },
-        {
-            "role": "user",
-            "content": f"Evaluate this interview:\n{conversation_history}"
-        }
-    ]
+    st.button(
+        "Get Feedback",
+        on_click=show_feedback,
+        type="primary"
     )
 
-    st.write(feedback_completion.choices[0].message.content)
 
-    # Button to restart the interview
-    if st.button("Restart Interview", type="primary"):
-            streamlit_js_eval(js_expressions="parent.window.location.reload()")
+# ==========================================
+# 10. FEEDBACK GENERATION
+# ==========================================
+
+if st.session_state.feedback_shown:
+
+    st.subheader("Interview Feedback")
+
+    # Prepare conversation history
+    conversation_history = "\n".join(
+        [
+            f"{msg['role']}: {msg['content']}"
+            for msg in st.session_state.messages
+            if msg["role"] != "system"
+        ]
+    )
+
+    # Initialize feedback client
+    feedback_client = OpenAI(
+        api_key=st.secrets["GROQ_API_KEY"],
+        base_url="https://api.groq.com/openai/v1"
+    )
+
+    try:
+
+        with st.spinner("Generating your interview feedback..."):
+
+            feedback_completion = feedback_client.chat.completions.create(
+                model="qwen/qwen3.8-27b",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": """
+                        You are an expert technical interview evaluator.
+
+                        Evaluate the candidate's interview performance.
+
+                        Follow this exact format:
+
+                        Overall Score: X/10
+
+                        Feedback:
+                        - Overall Performance:
+                        - Technical Knowledge:
+                        - Strengths:
+                        - Weaknesses:
+                        - Areas for Improvement:
+
+                        Instructions:
+                        - Evaluate only the candidate's answers.
+                        - Be specific and objective.
+                        - Avoid repeating the interview questions.
+                        - Keep feedback concise but meaningful.
+                        - Do not ask questions.
+                        - Do not engage in conversation.
+                        """
+                    },
+                    {
+                        "role": "user",
+                        "content": f"Evaluate this interview:\n{conversation_history}"
+                    }
+                ]
+            )
+
+        # Display feedback
+        feedback = feedback_completion.choices[0].message.content
+
+        st.markdown(feedback)
+
+    except Exception as e:
+        st.error(f"Feedback API Error: {e}")
+
+    # Restart button
+    st.button(
+        "Restart Interview",
+        on_click=restart_interview,
+        type="primary"
+    )
